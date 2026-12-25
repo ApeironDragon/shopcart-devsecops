@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shopcart-app
+  namespace: shopcart
+  annotations:
+    checkov.io/skip1: CKV_K8S_43=Image is built locally and loaded into kind, so it has no registry digest
+    checkov.io/skip2: CKV_K8S_15=Image is loaded into kind, so Always would fail to pull it
+    checkov.io/skip3: CKV_K8S_35=The app reads its secrets from the environment, RBAC blocks reading the Secret
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: shopcart-app }
+  template:
+    metadata:
+      labels: { app: shopcart-app }
+    spec:
+      serviceAccountName: shopcart-app
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: app
+          image: shopcart:local
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 5000 }]
+          env:
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: shopcart-secrets, key: DB_PASSWORD } }
+            - { name: DATABASE_URL, value: "postgresql://shop:$(DB_PASSWORD)@postgres:5432/shop" }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: shopcart-secrets, key: JWT_SECRET } }
+            - name: ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: shopcart-secrets, key: ADMIN_PASSWORD } }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          startupProbe:
+            httpGet: { path: /health, port: 5000 }
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /health, port: 5000 }
+          livenessProbe:
+            httpGet: { path: /health, port: 5000 }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shopcart
+  namespace: shopcart
+spec:
+  type: NodePort
+  selector: { app: shopcart-app }
+  ports: [{ port: 80, targetPort: 5000, nodePort: 30080 }]
