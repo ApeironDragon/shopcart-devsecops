@@ -48,6 +48,8 @@ def init_observability(app):
         log("INFO", "http_request", status=resp.status_code,
             duration_ms=round((time.perf_counter() - g.start) * 1000, 1))
         resp.headers["X-Request-ID"] = g.request_id
+        resp.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
+        resp.headers["X-Content-Type-Options"] = "nosniff"
         return resp
 
     @app.get("/metrics")
