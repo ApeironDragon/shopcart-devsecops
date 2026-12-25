@@ -7,6 +7,7 @@ import jwt
 import psycopg2
 import psycopg2.extras
 from flask import Flask, g, jsonify, request
+from markupsafe import escape
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from observability import init_observability, security_event
@@ -18,8 +19,7 @@ register_frontend(app)
 
 DATABASE_URL = os.environ["DATABASE_URL"]
 ADMIN_PASSWORD = os.environ["ADMIN_PASSWORD"]
-# FLAW F4: signing key hardcoded in the source code
-JWT_SECRET = "q7Zt2LmX9vRb4KsW8nYc3HdF6pGjT1aE"
+JWT_SECRET = os.environ["JWT_SECRET"]
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -126,21 +126,18 @@ def login():
 @app.get("/api/products")
 def products():
     q = request.args.get("q", "")
-    # FLAW F1: SQL injection, user input pasted into the query
-    sql = f"SELECT id, name, category, price FROM products WHERE name ILIKE '%{q}%'"
     try:
-        return jsonify(query(sql))
-    except psycopg2.Error as e:
+        return jsonify(query("SELECT id, name, category, price FROM products WHERE name ILIKE %s", (f"%{q}%",)))
+    except (psycopg2.Error, ValueError):
         security_event("db_error")
-        return jsonify(error=str(e)), 500
+        return jsonify(error="internal error"), 500
 
 
 @app.get("/search")
 def search():
     q = request.args.get("q", "")
     rows = query("SELECT name, price FROM products WHERE name ILIKE %s", (f"%{q}%",))
-    # FLAW F2: reflected XSS, user input pasted into the HTML
-    return f"<html><body><h1>Results for {q}</h1><p>{len(rows)} product(s)</p></body></html>"
+    return f"<html><body><h1>Results for {escape(q)}</h1><p>{len(rows)} product(s)</p></body></html>"
 
 
 @app.post("/api/checkout")
@@ -169,11 +166,13 @@ def my_orders():
 @app.get("/api/orders/<int:order_id>")
 @login_required
 def get_order(order_id):
-    # FLAW F3: IDOR, nothing checks that the order belongs to the caller
     rows = query("SELECT o.id, o.user_id, o.quantity, o.total, p.name AS product, "
                  "u.username, u.email, u.address "
                  "FROM orders o JOIN products p ON p.id = o.product_id "
                  "JOIN users u ON u.id = o.user_id WHERE o.id = %s", (order_id,))
+    if rows and g.user["role"] != "admin" and rows[0]["user_id"] != int(g.user["sub"]):
+        security_event("order_access_denied", order_id=order_id)
+        rows = []
     if not rows:
         return jsonify(error="not found"), 404
     return jsonify(rows[0])
