@@ -1,0 +1,66 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Gitleaks on the full history, values redacted
+        run: |
+          docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/repo" zricethezav/gitleaks:v8.18.4 \
+            detect --source=/repo --redact -v
+
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Semgrep
+        run: |
+          docker run --rm -v "$PWD:/src" semgrep/semgrep:1.190.0 semgrep scan \
+            --config p/python --config .semgrep/shopcart.yml \
+            --severity ERROR --error --metrics=off app/
+
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy on requirements.txt
+        run: |
+          docker run --rm -v "$PWD:/src" aquasec/trivy:0.69.3 fs --scanners vuln \
+            --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /src/.trivyignore.yaml \
+            --exit-code 1 /src/app
+
+  iac:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkov on the Kubernetes manifests
+        run: |
+          docker run --rm -v "$PWD:/src" bridgecrew/checkov:3.4.16 \
+            -d /src/k8s --framework kubernetes --compact --quiet
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -t shopcart:local app/
+      - name: Refuse an image that runs as root
+        run: |
+          user=$(docker inspect --format '{{.Config.User}}' shopcart:local)
+          echo "image user: $user"
+          case "$user" in ""|root|0|0:*) exit 1 ;; esac
+      - name: Trivy on the image, vulnerabilities and embedded secrets
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/src" \
+            aquasec/trivy:0.69.3 image --scanners vuln,secret --severity CRITICAL \
+            --ignore-unfixed --ignorefile /src/.trivyignore.yaml --exit-code 1 shopcart:local
