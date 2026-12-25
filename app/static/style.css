@@ -1,0 +1,32 @@
+:root{--bg:#0e1116;--panel:#171c24;--line:#242c38;--text:#e6edf3;--muted:#8b97a7;--accent:#7c5cff;--accent2:#00d4a0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+a{color:var(--text);text-decoration:none}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1.2rem;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0}
+.nav .brand{font-weight:700;font-size:1.15rem;color:var(--accent2)}
+.nav nav{display:flex;gap:1.2rem;align-items:center}
+.nav nav a:hover{color:var(--accent2)}
+.nav .who{color:var(--accent2);font-weight:600}
+.container{max-width:1000px;margin:0 auto;padding:1.5rem 1.2rem}
+.hero{text-align:center;padding:2.5rem 1rem 1.5rem}
+.hero h1{font-size:2.1rem;margin:0 0 .3rem}
+.hero .sub{color:var(--muted);margin:0 0 1.2rem}
+.search{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap}
+.search input{min-width:min(360px,80vw)}
+input{background:var(--bg);border:1px solid var(--line);color:var(--text);padding:.6rem .8rem;border-radius:9px;font-size:1rem}
+button{background:var(--accent);color:#fff;border:0;padding:.6rem 1.1rem;border-radius:9px;font-size:1rem;cursor:pointer;font-weight:600}
+button:hover{opacity:.9}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;margin-top:1.5rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1.1rem;text-align:center}
+.card .thumb{font-size:2.6rem}
+.card h3{margin:.4rem 0 .1rem;font-size:1.05rem}
+.card .cat{color:var(--muted);font-size:.85rem;margin:.1rem 0}
+.card .price{color:var(--accent2);font-weight:700;margin:.4rem 0 .8rem}
+.form{display:flex;flex-direction:column;gap:.8rem;max-width:340px}
+.form label{display:flex;flex-direction:column;gap:.3rem;color:var(--muted);font-size:.9rem}
+.hint,.msg{color:var(--muted);font-size:.9rem}
+.msg{color:#ff6b6b}
+.out{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem;overflow:auto;white-space:pre-wrap}
+.tbl{width:100%;border-collapse:collapse;margin-top:1rem}
+.tbl th,.tbl td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left}
+.tbl th{background:var(--panel)}
