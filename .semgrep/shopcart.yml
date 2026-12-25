@@ -1,0 +1,35 @@
+rules:
+  - id: shopcart-sql-injection
+    languages: [python]
+    severity: ERROR
+    message: User input reaches the SQL text. Pass it as a query parameter instead.
+    mode: taint
+    pattern-sources:
+      - pattern: request.args
+      - pattern: request.get_json(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: query($SQL, ...)
+          - focus-metavariable: $SQL
+  - id: shopcart-reflected-xss
+    languages: [python]
+    severity: ERROR
+    message: User input reaches the HTML response. Wrap it in escape().
+    mode: taint
+    pattern-sources:
+      - pattern: request.args
+    pattern-sanitizers:
+      - pattern: escape(...)
+      - pattern: jsonify(...)
+      - pattern: len(...)
+    pattern-sinks:
+      - pattern: return ...
+  - id: shopcart-hardcoded-secret
+    languages: [python]
+    severity: ERROR
+    message: Secret hardcoded in the source. Read it from the environment.
+    patterns:
+      - pattern: $NAME = "..."
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: .*(SECRET|PASSWORD|TOKEN).*
