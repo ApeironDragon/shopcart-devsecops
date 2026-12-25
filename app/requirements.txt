@@ -1,0 +1,6 @@
+Flask==2.2.2
+Werkzeug==2.2.2
+gunicorn==21.2.0
+PyJWT==2.12.0
+psycopg2-binary==2.9.10
+prometheus-client==0.21.1
