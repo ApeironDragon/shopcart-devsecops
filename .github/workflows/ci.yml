@@ -64,3 +64,24 @@ jobs:
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/src" \
             aquasec/trivy:0.69.3 image --scanners vuln,secret --severity CRITICAL \
             --ignore-unfixed --ignorefile /src/.trivyignore.yaml --exit-code 1 shopcart:local
+
+  deploy-and-dast:
+    needs: [sast, dependencies, iac, image]
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kind
+        run: |
+          curl -fsSLo kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
+          sudo install kind /usr/local/bin/kind
+      - name: Deploy to a temporary cluster
+        run: bash scripts/deploy.sh
+      - name: Authenticated ZAP scan
+        run: bash scripts/zap-scan.sh
+      - name: Keep the ZAP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-report
+          path: zap/zap-report.*
