@@ -1,0 +1,30 @@
+openapi: 3.0.3
+info: { title: ShopCart, version: "1.0" }
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/products:
+    get:
+      parameters:
+        - { name: q, in: query, schema: { type: string }, example: mouse }
+      responses: { "200": { description: product list } }
+  /search:
+    get:
+      parameters:
+        - { name: q, in: query, schema: { type: string }, example: mouse }
+      responses: { "200": { description: HTML results page } }
+  /api/orders/{id}:
+    get:
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer }, example: 1 }
+      responses: { "200": { description: order } }
+  /api/checkout:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { product_id: { type: integer }, quantity: { type: integer } }
+            example: { product_id: 1, quantity: 1 }
+      responses: { "201": { description: order created } }
