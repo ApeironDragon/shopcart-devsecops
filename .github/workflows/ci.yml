@@ -66,7 +66,7 @@ jobs:
             --ignore-unfixed --ignorefile /src/.trivyignore.yaml --exit-code 1 shopcart:local
 
   deploy-and-dast:
-    needs: [sast, dependencies, iac, image]
+    needs: [secrets, sast, dependencies, iac, image]
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
