@@ -1,4 +1,4 @@
-import datetime, json, logging, re, sys, time, uuid
+import datetime, json, logging, re, secrets, sys, time, uuid
 from flask import g, request
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, generate_latest
 
@@ -36,6 +36,7 @@ def init_observability(app):
     @app.before_request
     def start():
         g.request_id = uuid.uuid4().hex
+        g.csp_nonce = secrets.token_urlsafe(16)
         g.start = time.perf_counter()
         for name, value in request.args.items():
             if ATTACK_RE.search(value):
@@ -48,7 +49,9 @@ def init_observability(app):
         log("INFO", "http_request", status=resp.status_code,
             duration_ms=round((time.perf_counter() - g.start) * 1000, 1))
         resp.headers["X-Request-ID"] = g.request_id
-        resp.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
+        resp.headers["Content-Security-Policy"] = (
+            f"default-src 'self'; script-src 'self' 'nonce-{g.csp_nonce}'; "
+            "frame-ancestors 'none'")
         resp.headers["X-Content-Type-Options"] = "nosniff"
         return resp
 

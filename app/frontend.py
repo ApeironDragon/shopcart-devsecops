@@ -1,6 +1,6 @@
 """Visual storefront for ShopCart. Pure presentation: every page calls the JSON API
 defined in app.py. No security logic lives here, so it changes none of the flaws or fixes."""
-from flask import Response
+from flask import Response, g
 
 NAV = """
 <header class="nav">
@@ -17,8 +17,10 @@ NAV = """
   const u = localStorage.getItem('scart_user');
   const el = document.getElementById('account');
   if (!el) return;
-  el.innerHTML = u ? `<span class="who">${u}</span> <a href="#" onclick="logout();return false;">Logout</a>`
+  el.innerHTML = u ? `<span class="who">${u}</span> <a href="#" id="logout">Logout</a>`
                    : `<a href="/login">Login</a>`;
+  const lo = document.getElementById('logout');
+  if (lo) lo.addEventListener('click', e => { e.preventDefault(); logout(); });
 })();
 function logout(){ localStorage.removeItem('scart_token'); localStorage.removeItem('scart_user'); location.href='/'; }
 function authHeaders(){ const t=localStorage.getItem('scart_token'); return t?{'Authorization':'Bearer '+t}:{}; }
@@ -31,6 +33,8 @@ def page(title, body):
             "<title>" + title + " &middot; ShopCart</title>"
             "<link rel='stylesheet' href='/static/style.css'></head><body>"
             + NAV + "<main class='container'>" + body + "</main></body></html>")
+    # Stamp this request's nonce on every inline script so the CSP allows them
+    html = html.replace("<script>", f"<script nonce='{g.csp_nonce}'>")
     return Response(html, mimetype="text/html")
 
 HOME = """
@@ -53,8 +57,9 @@ fetch('/api/products').then(r=>r.json()).then(items=>{
       <h3>${p.name}</h3>
       <p class="cat">${p.category}</p>
       <p class="price">${p.price} TND</p>
-      <button onclick="buy(${p.id})">Buy now</button>
+      <button class="buy" data-id="${p.id}">Buy now</button>
     </article>`).join('');
+  g.querySelectorAll('.buy').forEach(b => b.addEventListener('click', () => buy(Number(b.dataset.id))));
 });
 function buy(id){
   if(!localStorage.getItem('scart_token')){ location.href='/login'; return; }
@@ -104,7 +109,7 @@ fetch('/api/orders',{headers:authHeaders()}).then(r=>r.json()).then(d=>{
 ORDER = """
 <h1 id="title">Order</h1>
 <div id="out" class="out">Loading...</div>
-<p style="margin-top:1rem"><a href="/orders">&larr; Back to my orders</a></p>
+<p class="back"><a href="/orders">&larr; Back to my orders</a></p>
 <script>
 const id=location.pathname.split('/').pop();
 document.getElementById('title').textContent='Order #'+id;
