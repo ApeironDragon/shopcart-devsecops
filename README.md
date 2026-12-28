@@ -4,7 +4,7 @@ A small e-commerce web application secured across its whole life cycle, from the
 
 ING-5 S-SSIR-D, TEK-UP University, 2026 - 2027.
 
-!\[ShopCart storefront](docs/screenshot.png)
+![ShopCart storefront](docs/screenshot.png)
 
 ## The application
 
