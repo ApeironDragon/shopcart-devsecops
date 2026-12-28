@@ -30,4 +30,3 @@ button:hover{opacity:.9}
 .tbl{width:100%;border-collapse:collapse;margin-top:1rem}
 .tbl th,.tbl td{border:1px solid var(--line);padding:.5rem .7rem;text-align:left}
 .tbl th{background:var(--panel)}
-.back{margin-top:1rem}
